@@ -312,7 +312,7 @@ This is the application-owned HTTP route map. Routes remain mode-specific. There
 
 **Role:**
 - Declare the app's own HTTP routes.
-- Override or refine provider routes where appropriate.
+- Override or refine provider routes where appropriate, or remove one with `'/path' => null`.
 - Keep routing decisions out of cfg.
 
 ### `citomni_http_routes.<env>.php`
@@ -359,7 +359,7 @@ This is the application-owned CLI command map. Commands remain mode-specific. Th
 
 **Role:**
 - Register application commands.
-- Override or augment provider command maps.
+- Override or augment provider command maps, or remove a command with `'name' => null`.
 - Keep command registration out of cfg.
 
 ### `citomni_cli_commands.<env>.php`
@@ -399,6 +399,8 @@ Rules:
 The official skeleton and mode packages provide scaffold files through `citomni/installer`, but once a file has been installed into an application, the application owns it.
 
 That means the installer may create missing files, but it must not silently repair or overwrite real app configuration without explicit force behavior. User-owned config is not a punching bag.
+
+Owning a create-only file includes deleting it. The installer cannot tell a deleted file from one that a package has just added, so `install` and `sync` create it again unless `config/citomni_installer.php` lists it under `omit`. An app that does not use the starter Controller of `citomni/http`, for example, lists `src/Http/Controller/AppController.php`. The citomni/installer README has the rules.
 
 Typical scaffold ownership:
 
@@ -527,6 +529,12 @@ Development may auto-detect where the selected mode package allows it, but stage
 ### 7. Place service overrides at the right scope
 
 Use `services.php` for cross-mode services. Use `services_http.php` or `services_cli.php` when the service definition is transport-specific.
+
+### 8. Keep database and mail connections in the common files
+
+The `db` and `mail` nodes of `citomni/infrastructure` serve HTTP and CLI alike: a command or a job uses the same database and the same sender as a request. Put what every environment shares, such as the mail sender, in `citomni_cfg.php`, and the connection of each environment in `citomni_cfg.<env>.php`. A node that only an HTTP file sets leaves CLI on the baseline: the Db service connects to its default database, and the mailer throws `MailerConfigException` for want of a sender.
+
+Passwords never go in cfg. The services read them as secrets from `var/secrets/app.secret.<env>.php`: `db.password` and `mail.smtp.password` unless `db.password_secret` or `mail.smtp.password_secret` names another key. The same cfg files in `citomni/demo-app` show both nodes as commented examples.
 
 ## Recommended Defaults by App Type
 
