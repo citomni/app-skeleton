@@ -312,7 +312,7 @@ A fresh `citomni/app-skeleton` project contains only the neutral app structure:
 ```text
 /app-root
 	/config
-		/CONFIGURATION.md
+		/.gitkeep
 
 	/language
 		/da
@@ -367,7 +367,7 @@ A fresh `citomni/app-skeleton` project contains only the neutral app structure:
 	TRADEMARKS.md
 ```
 
-The first install adds the common configuration files from `citomni/kernel`:
+The first install adds the common configuration files from `citomni/kernel`, and `CONFIGURATION.md`, which describes them:
 
 ```text
 config/citomni_cfg.php
@@ -376,6 +376,7 @@ config/citomni_cfg.stage.php
 config/citomni_cfg.prod.php
 config/providers.php
 config/services.php
+config/CONFIGURATION.md
 ```
 
 Mode-specific folders and files such as `public/`, `templates/`, `bin/`, `tests/`, `src/Http/`, `src/Cli/` and the defensive `.htaccess` files are intentionally absent until their owning package is installed and materialized.
@@ -386,7 +387,7 @@ Mode-specific folders and files such as `public/`, `templates/`, `bin/`, `tests/
 
 The first install creates the common app-level config entry points from `citomni/kernel`. Runtime packages may add mode-specific overlays when HTTP or CLI support is installed. Once created, these files belong to the application.
 
-For the detailed merge contract, see [`config/CONFIGURATION.md`](config/CONFIGURATION.md).
+For the detailed merge contract, see `config/CONFIGURATION.md`. The first install creates that file too, but `citomni/kernel` keeps owning it: `composer citomni:sync` updates it with the installed kernel, and Git ignores it. Before the first install, read it in [citomni/demo-app](https://github.com/citomni/demo-app/blob/main/config/CONFIGURATION.md).
 
 ### `config/citomni_cfg.php`
 
