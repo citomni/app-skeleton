@@ -57,17 +57,18 @@ That includes:
 
 - Root Composer project metadata.
 - PSR-4 application autoloading.
-- Composer scripts for the installer commands.
+- Composer scripts for the installer commands and the test suites.
 - Neutral source-layer directories.
 - Language directories.
 - Runtime state directories under `var/`.
 - `.gitattributes` for deterministic line endings.
 - `.gitignore` defaults in a `citomni/app-skeleton` block, ahead of the block that `citomni/installer` maintains.
 - `citomni/installer` as lifecycle tooling.
+- `citomni/testing` as a development dependency, for the test runner and the test tools.
 
 It gives the application a safe place to exist before any runtime mode is installed.
 
-The common configuration files (`config/citomni_cfg.php`, its environment overlays, `config/services.php` and `config/providers.php`) are scaffold of `citomni/kernel`, and the defensive `.htaccess` files in internal folders are scaffold of `citomni/http`. `citomni/installer` materializes them; see [Installation](#installation).
+The common configuration files (`config/citomni_cfg.php`, its environment overlays, `config/services.php` and `config/providers.php`) and the test runner `tests/run.php` are scaffold of `citomni/kernel`, and the defensive `.htaccess` files in internal folders are scaffold of `citomni/http`. `citomni/installer` materializes them; see [Installation](#installation).
 
 ---
 
@@ -98,6 +99,7 @@ No ceremonial `public/` directory for pure CLI apps. No `bin/citomni` launcher f
 - Composer
 - `citomni/kernel`
 - `citomni/installer`
+- `citomni/testing`, in development only
 
 OPcache is strongly recommended in production once a runtime mode has been installed.
 
@@ -158,7 +160,7 @@ return [
 composer citomni:install -- --environment=dev
 ```
 
-Composer passes the arguments after `--` to the installer. The first install requires an explicit environment and covers every installed package: it records the environment, creates the common configuration files from `citomni/kernel`, and writes the `citomni/installer` block into `.gitignore`.
+Composer passes the arguments after `--` to the installer. The first install requires an explicit environment and covers every installed package: it records the environment, creates the common configuration files and the test runner from `citomni/kernel`, and writes the `citomni/installer` block into `.gitignore`.
 
 At this point the application is intentionally neutral. It has no HTTP or CLI runtime mode yet.
 
@@ -367,7 +369,7 @@ A fresh `citomni/app-skeleton` project contains only the neutral app structure:
 	TRADEMARKS.md
 ```
 
-The first install adds the common configuration files from `citomni/kernel`, and `CONFIGURATION.md`, which describes them:
+The first install adds the common configuration files from `citomni/kernel`, `CONFIGURATION.md`, which describes them, and the test runner:
 
 ```text
 config/citomni_cfg.php
@@ -377,9 +379,10 @@ config/citomni_cfg.prod.php
 config/providers.php
 config/services.php
 config/CONFIGURATION.md
+tests/run.php
 ```
 
-Mode-specific folders and files such as `public/`, `templates/`, `bin/`, `tests/`, `src/Http/`, `src/Cli/` and the defensive `.htaccess` files are intentionally absent until their owning package is installed and materialized.
+Mode-specific folders and files such as `public/`, `templates/`, `bin/`, `src/Http/`, `src/Cli/` and the defensive `.htaccess` files are intentionally absent until their owning package is installed and materialized.
 
 ---
 
@@ -531,7 +534,7 @@ citomni/app-skeleton
 	Owns the neutral app container.
 
 citomni/kernel
-	Owns common config scaffold such as citomni_cfg.php, services.php, and providers.php.
+	Owns common config scaffold such as citomni_cfg.php, services.php, and providers.php, and the test runner.
 
 citomni/http
 	Owns HTTP runtime and HTTP scaffold.
@@ -658,23 +661,33 @@ This reduces false diffs, makes scaffold checksums more predictable, and keeps W
 
 ## Testing
 
-The skeleton is ready for PHPUnit if you add it:
+Tests are standalone PHP suites, without PHPUnit or another test framework: Each suite is a PHP script that runs in a process of its own and reports its checks as text. The [CitOmni Testing Guide](https://github.com/citomni/docs/blob/main/contribute/testing-guide.md) defines how a suite is laid out, what it reports, and when it fails.
 
 ```bash
-composer require --dev phpunit/phpunit:^10.5
+composer test           # the suites of the application and of its CitOmni packages
+composer test -- app    # the suites of the application alone
 ```
 
-Tests should live under:
+Both run `tests/run.php`, which hands over to the runner of [citomni/testing](https://github.com/citomni/testing). That package is in `require-dev`, so `composer install --no-dev` leaves it out of production. A CitOmni package installed from a release archive comes without its suites, and the runner lists it as such.
 
-```text
-tests/
-```
+The first install creates `tests/run.php` from `citomni/kernel`, and Git ignores it like the other package-managed files. In prod, it runs no suite.
 
-with namespace:
+### Write the first suite
 
-```text
-App\Tests\
-```
+A new application has no suites of its own, so `composer test -- app` fails: A run in which no check ran has tested nothing. `composer test` fails for the same reason, unless an installed CitOmni package has its suites with it, such as one from a path repository. It then runs those and can pass, although it has tested nothing of the application.
+
+A suite and the files that it uses go under `tests/`, with the namespace `App\Tests\`:
+
+| File | Content |
+|---|---|
+| `tests/autoload.php` | Loads the classes that the suites use. |
+| `tests/Support/cases.php` | Runs the cases of a suite and reports them. |
+| `tests/Support/CheckFailed.php` | The exception that a failed check throws. |
+| `tests/<suite>/run.php` | A suite without a database. |
+| `tests/<suite>/database.php` | A suite on a real MySQL or MariaDB server. |
+| `tests/<suite>/README.md` | The command and the expected totals of the suite. |
+
+Take the first three from [`tests/`](https://github.com/citomni/demo-app/tree/main/tests) in citomni/demo-app, and list the CitOmni packages of the application in `tests/autoload.php`. For the suite itself, [Quick start](https://github.com/citomni/testing#quick-start) in the README of citomni/testing has a complete one for an application with `citomni/http`, and [`tests/README.md`](https://github.com/citomni/demo-app/blob/main/tests/README.md) in citomni/demo-app has the rules for writing one.
 
 ---
 
@@ -701,6 +714,14 @@ composer citomni:install -- --environment=dev
 ### `Unknown placeholder: {{APP_NAME}}`
 
 A scaffold stub needs a value that `config/citomni_installer.php` does not provide. Add the key named in the message; see [Configure scaffold placeholders](#configure-scaffold-placeholders).
+
+### `Could not open input file: tests/run.php`
+
+`composer test` needs the test runner, which Git ignores, so a fresh checkout does not have it. Materialize the scaffold:
+
+```bash
+composer citomni:install -- --environment=dev
+```
 
 ### HTTP install did not create `public/`
 
