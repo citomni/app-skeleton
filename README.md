@@ -390,7 +390,7 @@ Mode-specific folders and files such as `public/`, `templates/`, `bin/`, `src/Ht
 
 The first install creates the common app-level config entry points from `citomni/kernel`. Runtime packages may add mode-specific overlays when HTTP or CLI support is installed. Once created, these files belong to the application.
 
-For the detailed merge contract, see `config/CONFIGURATION.md`. The first install creates that file too, but `citomni/kernel` keeps owning it: `composer citomni:sync` updates it with the installed kernel, and Git ignores it. Before the first install, read it in [citomni/demo-app](https://github.com/citomni/demo-app/blob/main/config/CONFIGURATION.md).
+`config/CONFIGURATION.md` says what each file is for and which one wins. The first install creates that file too, but `citomni/kernel` keeps owning it: `composer citomni:sync` updates it with the installed kernel, and Git ignores it. The full guide is [`config/README.md`](https://github.com/citomni/demo-app/blob/main/config/README.md) in citomni/demo-app.
 
 ### `config/citomni_cfg.php`
 
