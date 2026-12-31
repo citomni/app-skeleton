@@ -178,7 +178,7 @@ composer citomni:repair                          Recreate missing files from rec
 composer citomni:sync                            Move package-managed scaffold to the current package baseline.
 ```
 
-`citomni:install` has no default environment on purpose. Without `--environment` it fails instead of materializing dev files in a stage or production checkout. The scripts belong to the application; `citomni/installer` never edits `composer.json`.
+`citomni:install` has no default environment on purpose. Without `--environment` it fails instead of materializing dev files in a stage or production checkout. The scripts belong to the application. In `composer.json`, `citomni/installer` changes only `classmap-authoritative`, which depends on the environment.
 
 ---
 
@@ -304,6 +304,12 @@ src/Exception/
 ```
 
 For details about installer status checks, repair, sync, conflict handling, manifests, policies, state, and JSON output, see the [CitOmni Installer README](https://github.com/citomni/installer/blob/main/README.md).
+
+---
+
+## Add infrastructure services
+
+`citomni/infrastructure` has services for both modes, such as `db`, `log`, `txt` and `mailer`. Its [README](https://github.com/citomni/infrastructure/blob/main/README.md#installation) says how to install the package and register its provider.
 
 ---
 
